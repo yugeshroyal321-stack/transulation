@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global AI Voice Translator</title>
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;600&display=swap" rel="stylesheet">
+
+    <!-- External CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="card">
+    <h1>🌍 Global AI Translator</h1>
+
+    <label>I am speaking in:</label>
+    <input type="text" class="search-box" placeholder="Search language..." 
+           onkeyup="filterLang('srcSearch','sourceLang')" id="srcSearch">
+    <select id="sourceLang" size="3"></select>
+
+    <button class="btn mic-btn" onclick="startVoice()">🎤 Click to Speak</button>
+    <textarea id="inputText" placeholder="Your speech will appear here..."></textarea>
+
+    <label>Translate to:</label>
+    <input type="text" class="search-box" placeholder="Search language..." 
+           onkeyup="filterLang('tgtSearch','targetLang')" id="tgtSearch">
+    <select id="targetLang" size="3"></select>
+
+    <div class="btn-group">
+        <button class="btn translate-btn" onclick="translateText()">Translate</button>
+        <button class="btn clear-btn" onclick="clearText()">Reset</button>
+    </div>
+
+    <textarea id="outputText" placeholder="Translation..." readonly></textarea>
+    <button class="btn speak-btn" onclick="speakOutput()">🔊 Listen to Translation</button>
+
+    <div class="footer">Search 130+ Global Languages</div>
+</div>
+
+<script>
+const allLanguages = {
+    af:"Afrikaans", sq:"Albanian", am:"Amharic", ar:"Arabic", hy:"Armenian",
+    bn:"Bengali", bg:"Bulgarian", zh:"Chinese", hr:"Croatian",
+    cs:"Czech", da:"Danish", nl:"Dutch", en:"English", fr:"French",
+    de:"German", el:"Greek", hi:"Hindi", it:"Italian", ja:"Japanese",
+    kn:"Kannada", ko:"Korean", ml:"Malayalam", mr:"Marathi",
+    ne:"Nepali", pa:"Punjabi", ru:"Russian", es:"Spanish",
+    ta:"Tamil", te:"Telugu", th:"Thai", tr:"Turkish",
+    ur:"Urdu", vi:"Vietnamese"
+};
+
+const srcSelect = document.getElementById("sourceLang");
+const tgtSelect = document.getElementById("targetLang");
+
+/* Populate language lists */
+(function populateLists() {
+    Object.entries(allLanguages).forEach(([code, name]) => {
+        srcSelect.add(new Option(name, code));
+        tgtSelect.add(new Option(name, code));
+    });
+    srcSelect.value = "en";
+    tgtSelect.value = "te";
+})();
+
+/* Language search filter */
+function filterLang(searchId, selectId) {
+    const input = document.getElementById(searchId).value.toLowerCase();
+    const select = document.getElementById(selectId);
+
+    for (let option of select.options) {
+        option.style.display = option.text.toLowerCase().includes(input) ? "" : "none";
+    }
+}
+
+/* Voice recognition */
+function startVoice() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+        alert("Use Google Chrome for voice input.");
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = srcSelect.value;
+    recognition.start();
+
+    recognition.onresult = e => {
+        document.getElementById("inputText").value =
+            e.results[0][0].transcript;
+    };
+}
+
+/* Translation */
+async function translateText() {
+    const text = document.getElementById("inputText").value;
+    if (!text.trim()) return;
+
+    const target = tgtSelect.value;
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${target}&dt=t&q=${encodeURIComponent(text)}`;
+
+    try {
+        const res = await fetch(url);
+        const data = await res.json();
+        document.getElementById("outputText").value = data[0][0][0];
+    } catch {
+        alert("Translation failed.");
+    }
+}
+
+/* Text to speech */
+function speakOutput() {
+    const text = document.getElementById("outputText").value;
+    if (!text) return;
+
+    speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = tgtSelect.value;
+    speechSynthesis.speak(utterance);
+}
+
+/* Reset */
+function clearText() {
+    document.getElementById("inputText").value = "";
+    document.getElementById("outputText").value = "";
+    speechSynthesis.cancel();
+}
+</script>
+
+</body>
+</html>
